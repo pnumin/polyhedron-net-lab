@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[9수03-07] 다면체와 회전체의 성질 탐구 공학 도구</title>
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📐</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-badge">[9수03-07] 공학 도구</div>
+        <div>
+          <h1>다면체와 회전체의 성질 탐구 실험실</h1>
+          <p class="subtitle">전개도·실 당기기 모형과 단면 관찰로 다면체와 회전체의 성질을 탐구하고 설명해 보세요</p>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="실험 모드">
+        <button class="mode-tab active" data-mode="explore" role="tab" aria-selected="true">🔬 성질 탐구</button>
+        <button class="mode-tab" data-mode="quiz" role="tab" aria-selected="false">🧩 탐구 퀴즈</button>
+        <button class="mode-tab" data-mode="guide" role="tab" aria-selected="false">✂️ 교구 제작 &amp; 성취기준</button>
+      </nav>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Panel: Shape Selector & Mode Content -->
+      <aside class="left-panel">
+        <section class="panel-card" id="shape-selector-card">
+          <div class="card-header">
+            <h2>다면체 · 회전체 선택 (7종)</h2>
+            <span class="pill-count">[9수03-07]</span>
+          </div>
+          <div class="shape-grid" id="shape-grid">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- Quiz Panel (shown in quiz mode) -->
+        <section class="panel-card hidden" id="quiz-card">
+          <div class="card-header">
+            <h2>전개도 예측 퀴즈</h2>
+            <span class="pill-score" id="quiz-score">0 / 0</span>
+          </div>
+          <p class="quiz-prompt">
+            아래 3D 화면에 펼쳐진 <strong>평면 전개도</strong>를 관찰해 보세요.<br />
+            실을 잡아당기면 어떤 입체도형이 완성될까요?
+          </p>
+          <div class="quiz-options" id="quiz-options"></div>
+          <div class="quiz-feedback hidden" id="quiz-feedback"></div>
+          <div class="quiz-actions">
+            <button class="btn btn-secondary" id="quiz-pull-btn">🧵 실 당겨서 확인하기</button>
+            <button class="btn btn-primary" id="quiz-next-btn">다음 문제 →</button>
+          </div>
+        </section>
+
+        <!-- Info Panel (shown in explore mode) -->
+        <section class="panel-card" id="info-card">
+          <div class="card-header">
+            <h2 id="info-title">정사면체 (삼각뿔)</h2>
+            <span class="string-badge" id="info-category">정다면체</span>
+          </div>
+
+          <div class="stats-row" id="info-stats">
+            <div class="stat-box">
+              <span class="stat-label">면 (F)</span>
+              <strong class="stat-value" id="stat-faces">4</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">모서리 (E)</span>
+              <strong class="stat-value" id="stat-edges">6</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">꼭짓점 (V)</span>
+              <strong class="stat-value" id="stat-vertices">4</strong>
+            </div>
+          </div>
+
+          <div class="euler-bar" id="euler-bar">
+            오일러 정리: V − E + F = <strong>2</strong>
+          </div>
+
+          <div class="detail-list">
+            <div class="detail-item">
+              <span class="detail-label">다면체·회전체 성질</span>
+              <p id="info-property"></p>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">전개도 &amp; 실 꿰기 (<span id="info-string-type">지그재그형</span>)</span>
+              <p id="info-net-desc"></p>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">단면 &amp; 탐구 질문 (설명해 보기)</span>
+              <p id="info-inquiry"></p>
+            </div>
+          </div>
+
+          <div class="card-footer-actions">
+            <button class="btn btn-outline btn-full" id="download-svg-btn">
+              🖨️ 현재 도형 전개도 도안 (SVG) 저장
+            </button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Center 3D Stage -->
+      <section class="stage-area">
+        <div class="stage-container" id="stage-container">
+          <canvas id="three-canvas"></canvas>
+
+          <!-- Floating Top-Left View Controls -->
+          <div class="stage-toolbar-top">
+            <div class="toggle-group">
+              <label class="toggle-chip">
+                <input type="checkbox" id="toggle-string" checked />
+                <span>🧵 실(끈)</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="toggle-xray" />
+                <span>🔍 반투명</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="toggle-creases" checked />
+                <span>📐 접는 선·구멍</span>
+              </label>
+              <label class="toggle-chip">
+                <input type="checkbox" id="toggle-grid" checked />
+                <span># 바닥 격자</span>
+              </label>
+              <select id="section-select" class="section-select" aria-label="단면 및 회전축 보기">
+                <option value="none">✂️ 단면: 끄기</option>
+                <option value="perp">✂️ 수직 단면 (밑면과 평행)</option>
+                <option value="axis">✂️ 축 포함 단면 (세로 단면)</option>
+              </select>
+            </div>
+
+            <div class="camera-presets">
+              <button class="cam-btn" data-cam="iso" title="입체 시점">등각뷰</button>
+              <button class="cam-btn" data-cam="top" title="위에서 내려다보기">위에서</button>
+              <button class="cam-btn" data-cam="front" title="정면에서 보기">정면</button>
+            </div>
+          </div>
+
+          <!-- Floating Status Badge -->
+          <div class="stage-status" id="stage-status">
+            <span class="status-dot"></span>
+            <span id="status-text">펼친 상태 (0%)</span>
+          </div>
+
+          <!-- Bottom Pull-String Control Dock -->
+          <div class="pull-dock">
+            <button class="play-btn" id="play-pause-btn" title="자동 당기기 / 펼치기">
+              ▶
+            </button>
+
+            <div class="pull-slider-wrap">
+              <div class="pull-labels">
+                <span>평면 전개도 (0%)</span>
+                <strong id="pull-percent-label">당김 정도: 0%</strong>
+                <span>입체 완성 (100%)</span>
+              </div>
+              <input type="range" id="pull-slider" min="0" max="100" value="0" step="0.5" aria-label="실 당김 정도" />
+            </div>
+
+            <button class="pull-handle-btn" id="pull-action-btn" title="클릭해서 끝까지 당기거나 펼치기">
+              <span class="pull-tag">PULL</span>
+              <span class="pull-sub" id="pull-btn-text">당기기</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- DIY Guide Modal / Overlay View -->
+    <section class="guide-overlay hidden" id="guide-overlay" aria-label="DIY 제작 가이드">
+      <div class="guide-container">
+        <div class="guide-header">
+          <div>
+            <span class="brand-badge">[9수03-07] 구체적 모형 · 공학 도구 연계</span>
+            <h2>다면체와 회전체의 성질 탐구 및 교구 제작 가이드</h2>
+          </div>
+          <button class="btn btn-secondary" id="close-guide-btn">실험실로 돌아가기 ✕</button>
+        </div>
+
+        <div class="guide-grid">
+          <div class="guide-card">
+            <h3>1. 성취기준 [9수03-07] 학습 목표</h3>
+            <p>
+              <strong>"구체적인 모형이나 공학 도구를 이용하여 다면체와 회전체의 성질을 탐구하고, 이를 설명할 수 있다."</strong><br />
+              웹 시뮬레이션(공학 도구)과 실물 전개도 교구(구체적 모형)를 함께 활용하여 정다면체의 조건, 다면체의 면·모서리·꼭짓점 관계, 회전체의 단면 성질을 직접 탐구합니다.
+            </p>
+            <div class="video-link-box">
+              <span>🎬 참고 영상: 잡아당기면 완성되는 입체도형 (21초)</span>
+              <a href="https://www.youtube.com/shorts/BmUZ8yaFT3I" target="_blank" rel="noopener noreferrer"
+                class="btn btn-primary btn-sm">
+                YouTube Shorts 보기 ↗
+              </a>
+            </div>
+          </div>
+
+          <div class="guide-card">
+            <h3>2. 실패 없는 제작 3원칙</h3>
+            <ul class="principle-list">
+              <li><strong>① 접는 선 사전 접기:</strong> 모든 점선을 안쪽으로 한 번씩 완전히 접었다 편 뒤 실을 끼워야 매끄럽게 솟아오릅니다.</li>
+              <li><strong>② 바닥면(기준면) 고정:</strong> 밑면을 큰 도화지나 스케치북 위에 양면테이프로 살짝 고정하면 실을 당길 때 도형이 끌려오지 않습니다.</li>
+              <li><strong>③ 구멍 여백 4~5mm 확보:</strong> 꼭짓점 끝에서 너무 가깝게 뚫으면 종이가 찢어집니다. 구멍 주변에 투명 테이프를 붙이면 튼튼해집니다.</li>
+            </ul>
+          </div>
+
+          <div class="guide-card">
+            <h3>3. 준비물 체크리스트</h3>
+            <ul class="checklist">
+              <li>두꺼운 도화지 또는 색지 (180g~220g 권장, 일반 A4는 구겨짐)</li>
+              <li>튼튼한 실 또는 끈 (털실, 면사, 마끈 — 도형 크기의 3~4배 길이)</li>
+              <li>자, 연필, 가위, 다 쓴 볼펜심(접는 선 누르기용)</li>
+              <li>1구 펀치 또는 송곳, 양면테이프, 구멍 보강용 투명 테이프</li>
+            </ul>
+          </div>
+
+          <div class="guide-card">
+            <h3>4. 실 꿰기 3가지 방식 비교</h3>
+            <div class="string-types-grid">
+              <div class="st-box">
+                <span class="st-num">① 지그재그형</span>
+                <p>정사면체·정육면체·직육면체·정팔면체 등 다면체 전개도의 양쪽 가장자리 구멍을 지그재그로 통과</p>
+              </div>
+              <div class="st-box">
+                <span class="st-num">② 원형 모아당기기</span>
+                <p>오각뿔·육각기둥처럼 방사형으로 펼쳐진 꼭짓점 구멍을 한 바퀴 돌아 모아 당김</p>
+              </div>
+              <div class="st-box">
+                <span class="st-num">③ 코르셋 교차형</span>
+                <p>원기둥의 직사각형 양 세로 변에 여러 구멍을 뚫어 신발 끈처럼 위아래로 교차해 당김</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-templates">
+          <h3>5. 전개도 도안 SVG 다운로드 (실 꿰기 구멍 표시 포함)</h3>
+          <p>원하는 도형의 도안을 내려받아 인쇄한 뒤 두꺼운 도화지에 대고 오려 사용해 보세요.</p>
+          <div class="template-buttons" id="template-buttons"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/shapes.js"></script>
+  <script src="js/netSvg.js"></script>
+  <script src="js/main.js"></script>
+</body>
+
+</html>
